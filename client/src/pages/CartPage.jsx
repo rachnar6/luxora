@@ -16,7 +16,7 @@ const formatCurrency = (value) => {
         currency: "INR",
         maximumFractionDigits: 2,
     }).format(value);
-};git status
+};
 
 const CartPage = () => {
     const { cartItems, loading, error, updateItemQty, removeItem } = useCart();
