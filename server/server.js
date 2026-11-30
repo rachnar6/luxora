@@ -1,4 +1,10 @@
 import express from 'express';
+import dotenv from 'dotenv';
+// 1. Initialize dotenv immediately after importing it
+dotenv.config(); 
+
+import path from 'path';
+import { fileURLToPath } from 'url';
 import cors from 'cors';
 import http from 'http';
 import { Server } from 'socket.io';
@@ -14,41 +20,45 @@ import productRoutes from './routes/productRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import sellerRoutes from './routes/sellerRoutes.js';
 import wishlistRoutes from './routes/wishlistRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import chatbotRoutes from './routes/chatbotRoutes.js';
-import Wishlist from './models/wishlistModel.js';
+import locationRoutes from './routes/locationRoutes.js';
 
+// 2. DEBUG: Verify env variables are actually loaded
+console.log('--- ENV VERIFICATION ---');
+console.log('NODE_ENV:', process.env.NODE_ENV);
+console.log('JWT_SECRET Loaded:', process.env.JWT_SECRET ? 'YES' : 'NO');
+console.log('------------------------');
 
+// Connect to Database
 connectDB();
 
 const app = express();
 
-// Create HTTP server and integrate Socket.IO
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:3000", // Your frontend URL
+    origin: "http://localhost:3000",
     methods: ["GET", "POST"]
   }
 });
 
-// Socket.IO connection logic
+// Socket logic remains the same...
 io.on('connection', (socket) => {
     console.log('A user connected:', socket.id);
-
     socket.on('joinWishlist', (wishlistId) => {
         socket.join(wishlistId);
-        console.log(`User ${socket.id} joined room ${wishlistId}`);
     });
-
     socket.on('sendMessage', (data) => {
-        // Broadcast the message to everyone in the specific wishlist room
         io.to(data.wishlistId).emit('receiveMessage', data.message);
     });
-
     socket.on('disconnect', () => {
         console.log('User disconnected:', socket.id);
     });
@@ -58,17 +68,22 @@ io.on('connection', (socket) => {
 app.use(express.json());
 app.use(cors());
 
+// Ensure SESSION_SECRET is loaded
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || 'a_default_secret_for_development',
+    secret: process.env.SESSION_SECRET || 'a_backup_secret_for_dev_only',
     resave: false,
     saveUninitialized: false,
   })
 );
+
 app.use(passport.initialize());
 app.use(passport.session());
 
-// API Routes
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
+
+// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
@@ -79,18 +94,20 @@ app.use('/api/comments', commentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/chatbot', chatbotRoutes);
+app.use('/api/location', locationRoutes);
+app.use('/api/seller', sellerRoutes);
 
-
-// Root route for testing
 app.get('/', (req, res) => {
     res.send('API is running...');
 });
 
-// Error handling middleware
 app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-// IMPORTANT: Use server.listen, not app.listen, to start the server
-server.listen(PORT, () => console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`));
+server.listen(PORT, () => {
+  // Use a fallback for the mode log just in case
+  const mode = process.env.NODE_ENV || 'development';
+  console.log(`Server running in ${mode} mode on port ${PORT}`);
+});

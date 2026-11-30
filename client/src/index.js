@@ -12,19 +12,20 @@ import { ThemeProvider } from './contexts/ThemeContext';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
-  <React.StrictMode>
-    <Router>
-      <ThemeProvider>
-        <AuthProvider>
+  // Note: React.StrictMode removed — its double-mount cycle in React 18 dev mode
+  // causes Lit-based web components (like <model-viewer>) to flash and disappear.
+  // StrictMode is development-only and does NOT affect production builds.
+  <Router>
+    <ThemeProvider>
+      <AuthProvider>
         <CartProvider>
-          <WishlistProvider> {/* 2. ADD the WishlistProvider wrapper */}
+          <WishlistProvider>
             <ProductProvider>
               <App />
             </ProductProvider>
           </WishlistProvider>
         </CartProvider>
       </AuthProvider>
-      </ThemeProvider>
-    </Router>
-  </React.StrictMode>
+    </ThemeProvider>
+  </Router>
 );

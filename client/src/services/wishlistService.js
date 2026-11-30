@@ -1,103 +1,85 @@
-import axios from 'axios';
+import API from './api';
 
-const API_URL = '/api/wishlist';
+const API_URL = '/wishlist';
 
 // --- CORE WISHLIST FUNCTIONS ---
 
-export const getMyWishlists = async (token) => {
-  const config = { headers: { Authorization: `Bearer ${token}` } };
-  const { data } = await axios.get(API_URL, config);
+export const getMyWishlists = async () => {
+  const { data } = await API.get(API_URL);
   return data;
 };
 
-export const createWishlist = async (name, validUntil, token) => {
-  const config = { headers: { Authorization: `Bearer ${token}` } };
+export const createWishlist = async (name, validUntil) => {
   const body = { name, validUntil: validUntil || null };
-  const { data } = await axios.post(API_URL, body, config);
+  const { data } = await API.post(API_URL, body);
   return data;
 };
 
-export const addItemToWishlist = async (wishlistId, productId, token) => {
-  const config = { headers: { Authorization: `Bearer ${token}` } };
-  const { data } = await axios.post(`${API_URL}/${wishlistId}/items`, { productId }, config);
+export const addItemToWishlist = async (wishlistId, productId) => {
+  const { data } = await API.post(`${API_URL}/${wishlistId}/items`, { productId });
   return data;
 };
 
-export const removeItemFromWishlist = async (wishlistId, itemId, token) => {
-  const config = { headers: { Authorization: `Bearer ${token}` } };
-  await axios.delete(`${API_URL}/${wishlistId}/items/${itemId}`, config);
+export const removeItemFromWishlist = async (wishlistId, itemId) => {
+  await API.delete(`${API_URL}/${wishlistId}/items/${itemId}`);
 };
 
-export const deleteWishlist = async (wishlistId, token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    await axios.delete(`${API_URL}/${wishlistId}`, config);
+export const deleteWishlist = async (wishlistId) => {
+    await API.delete(`${API_URL}/${wishlistId}`);
 };
-
 
 // --- SHARING & VIEWING FUNCTIONS ---
 
-export const getWishlistById = async (wishlistId, token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.get(`${API_URL}/${wishlistId}`, config);
+export const getWishlistById = async (wishlistId) => {
+    const { data } = await API.get(`${API_URL}/${wishlistId}`);
     return data;
 };
 
-export const updateShareList = async (wishlistId, sharedWithIds, token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.put(`${API_URL}/${wishlistId}/share`, { sharedWith: sharedWithIds }, config);
+export const updateShareList = async (wishlistId, sharedWithIds) => {
+    const { data } = await API.put(`${API_URL}/${wishlistId}/share`, { sharedWith: sharedWithIds });
     return data;
 };
 
-export const getSharedWithMe = async (token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.get(`${API_URL}/shared-with-me`, config);
+export const getSharedWithMe = async () => {
+    const { data } = await API.get(`${API_URL}/shared-with-me`);
     return data;
 };
-
 
 // --- INTERACTIVE FUNCTIONS ---
 
-export const rateWishlistItem = async (wishlistId, itemId, voteType, token) => {
-  const config = { headers: { Authorization: `Bearer ${token}` } };
-  const { data } = await axios.post(`${API_URL}/${wishlistId}/items/${itemId}/rate`, { voteType }, config);
+export const rateWishlistItem = async (wishlistId, itemId, voteType) => {
+  const { data } = await API.post(`${API_URL}/${wishlistId}/items/${itemId}/rate`, { voteType });
   return data;
 };
 
-export const addNote = async (wishlistId, itemId, note, token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.put(`${API_URL}/${wishlistId}/items/${itemId}/note`, { note }, config);
+export const addNote = async (wishlistId, itemId, note) => {
+    const { data } = await API.put(`${API_URL}/${wishlistId}/items/${itemId}/note`, { note });
     return data;
 };
 
-export const addChatMessage = async (wishlistId, text, token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.post(`${API_URL}/${wishlistId}/chat`, { text }, config);
+export const addChatMessage = async (wishlistId, text) => {
+    const { data } = await API.post(`${API_URL}/${wishlistId}/chat`, { text });
     return data;
 };
-
 
 // --- PUBLIC SHARING FUNCTIONS ---
 
-export const generateShareLink = async (wishlistId, token) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.post(`${API_URL}/${wishlistId}/generate-share-link`, {}, config);
+export const generateShareLink = async (wishlistId) => {
+    const { data } = await API.post(`${API_URL}/${wishlistId}/generate-share-link`);
     return data;
 };
 
 export const getSharedWishlist = async (shareToken) => {
-    const { data } = await axios.get(`${API_URL}/shared/${shareToken}`);
+    const { data } = await API.get(`${API_URL}/shared/${shareToken}`);
     return data;
 };
 
-export const addComment = async (token, wishlistToken, productId, text) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.post(`${API_URL}/shared/${wishlistToken}/comment`, { productId, text }, config);
+export const addComment = async (wishlistToken, productId, text) => {
+    const { data } = await API.post(`${API_URL}/shared/${wishlistToken}/comment`, { productId, text });
     return data;
 };
 
-// ✅ RESTORED: This function was missing and is now added back.
-export const voteOnItem = async (token, wishlistToken, productId) => {
-    const config = { headers: { Authorization: `Bearer ${token}` } };
-    const { data } = await axios.post(`${API_URL}/shared/${wishlistToken}/vote`, { productId }, config);
+export const voteOnItem = async (wishlistToken, productId) => {
+    const { data } = await API.post(`${API_URL}/shared/${wishlistToken}/vote`, { productId });
     return data;
 };

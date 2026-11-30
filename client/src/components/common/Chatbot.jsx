@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { MessageSquare, X, Send, Bot } from 'lucide-react';
 
-const Chatbot = () => {
-    const [isOpen, setIsOpen] = useState(false);
+// ✅ Accept isOpen, onClose, and onOpen as props
+const Chatbot = ({ isOpen, onClose, onOpen }) => {
     const [messages, setMessages] = useState([
         { role: 'model', parts: [{ text: "Welcome to Luxora! How can I help you find the perfect product today?" }] }
     ]);
@@ -17,6 +17,12 @@ const Chatbot = () => {
 
     useEffect(scrollToBottom, [messages, isLoading]);
 
+    useEffect(() => {
+        if (isOpen) {
+            scrollToBottom();
+        }
+    }, [isOpen]);
+
     const handleSendMessage = async (e) => {
         e.preventDefault();
         if (!newMessage.trim()) return;
@@ -28,28 +34,30 @@ const Chatbot = () => {
         setIsLoading(true);
 
         try {
-            // ✅ THE FIX IS HERE:
-            // We now format the history to ensure every message has the correct structure
-            // that the Gemini API expects for conversation history.
             const chatHistoryForApi = currentMessages
-                .slice(1) // Remove the initial greeting
+                .slice(1)
                 .map(msg => ({
                     role: msg.role,
                     parts: msg.parts.map(part => ({ text: part.text }))
                 }));
-            
-            const { data } = await axios.post('/api/chatbot', { 
+
+            const { data } = await axios.post('/api/chatbot', {
                 query: newMessage,
                 chatHistory: chatHistoryForApi
             });
-            
+
             const aiMessage = { role: 'model', parts: [{ text: data.response }] };
             setMessages(prev => [...prev, aiMessage]);
 
         } catch (error) {
-            const errorMessage = { role: 'model', parts: [{ text: "Sorry, I'm having trouble connecting right now. Please try again later." }] };
+            // Show the actual server error so issues are visible
+            const serverMsg = error?.response?.data?.message;
+            const displayText = serverMsg
+                ? `⚠️ ${serverMsg}`
+                : "Sorry, I'm having trouble connecting right now. Please try again in a moment.";
+            const errorMessage = { role: 'model', parts: [{ text: displayText }] };
             setMessages(prev => [...prev, errorMessage]);
-            console.error("Chatbot API error:", error);
+            console.error("Chatbot API error:", error?.response?.data || error.message);
         } finally {
             setIsLoading(false);
         }
@@ -58,52 +66,50 @@ const Chatbot = () => {
     return (
         <div className="fixed bottom-8 right-8 z-50">
             {isOpen ? (
-                <div className="w-80 h-96 bg-white rounded-lg shadow-2xl flex flex-col animate-fade-in-up">
+                // --- Chat Window ---
+                <div className="w-80 h-96 bg-white rounded-lg shadow-2xl flex flex-col animate-fade-in-up dark:bg-gray-800 border dark:border-gray-700">
                     <div className="bg-primary text-white p-3 font-semibold rounded-t-lg flex justify-between items-center">
                         <span className="flex items-center gap-2"><Bot size={20} /> Luxora Assistant</span>
-                        <button onClick={() => setIsOpen(false)} className="hover:bg-primary-dark rounded-full p-1">
+                        <button onClick={onClose} className="hover:bg-primary-dark rounded-full p-1 transition-colors">
                             <X size={20} />
                         </button>
                     </div>
-                    <div className="flex-grow p-3 overflow-y-auto bg-gray-50">
+                    <div className="flex-grow p-3 overflow-y-auto bg-gray-50 dark:bg-gray-700">
                         {messages.map((msg, index) => (
                             <div key={index} className={`mb-3 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                                <div className={`p-2 rounded-lg max-w-[85%] ${msg.role === 'user' ? 'bg-blue-500 text-white' : 'bg-white shadow-sm'}`}>
+                                <div className={`p-2 rounded-lg max-w-[85%] ${msg.role === 'user' ? 'bg-blue-500 text-white' : 'bg-white dark:bg-gray-600 dark:text-gray-100 shadow-sm'}`}>
                                     <p className="text-sm break-words">{msg.parts[0].text}</p>
                                 </div>
                             </div>
                         ))}
                         {isLoading && (
                             <div className="mb-3 flex justify-start">
-                                <div className="p-2 rounded-lg bg-white shadow-sm">
-                                    <div className="flex items-center gap-2 text-sm text-gray-500">
-                                        <span className="w-2 h-2 bg-gray-400 rounded-full animate-pulse"></span>
-                                        <span className="w-2 h-2 bg-gray-400 rounded-full animate-pulse delay-75"></span>
-                                        <span className="w-2 h-2 bg-gray-400 rounded-full animate-pulse delay-150"></span>
-                                    </div>
+                                <div className="p-2 rounded-lg max-w-[85%] bg-white dark:bg-gray-600 dark:text-gray-100 shadow-sm">
+                                    <p className="text-sm text-gray-500 animate-pulse">Assistant is typing...</p>
                                 </div>
                             </div>
                         )}
                         <div ref={messagesEndRef} />
                     </div>
-                    <form onSubmit={handleSendMessage} className="p-3 border-t flex gap-2">
+                    <form onSubmit={handleSendMessage} className="p-3 border-t dark:border-gray-600 flex gap-2">
                         <input
                             type="text"
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
                             placeholder="Ask about products..."
-                            className="flex-grow p-2 border rounded-md"
+                            className="flex-grow p-2 border rounded-md dark:bg-gray-900 dark:border-gray-500 dark:text-gray-100 outline-none focus:border-primary"
                         />
-                        <button type="submit" className="bg-primary text-white p-2 rounded-md hover:bg-primary-dark" disabled={isLoading}>
+                        <button type="submit" className="bg-primary text-white p-2 rounded-md hover:bg-primary-dark disabled:opacity-50 transition-colors" disabled={isLoading}>
                             <Send size={20} />
                         </button>
                     </form>
                 </div>
             ) : (
-                <button 
-                    onClick={() => setIsOpen(true)}
-                    className="bg-primary text-white p-4 rounded-full shadow-lg hover:bg-primary-dark transition-transform hover:scale-110"
-                    title="Open AI Assistant"
+                // ✅ FIXED: The Icon Button now triggers the open state
+                <button
+                    onClick={onOpen} // <--- Attached onOpen logic here
+                    className="bg-primary text-white p-4 rounded-full shadow-lg hover:bg-primary-dark transition-all hover:scale-110 active:scale-95"
+                    title="AI Assistant"
                 >
                     <MessageSquare size={28} />
                 </button>

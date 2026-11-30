@@ -1,25 +1,18 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: 'http://localhost:5000/api', // Your backend's base URL
+  baseURL: 'http://localhost:5000/api',
 });
 
-// This interceptor runs before every request is sent.
+// Attach JWT token to every request automatically
 API.interceptors.request.use((req) => {
   const userInfo = localStorage.getItem('userInfo');
-  
   if (userInfo) {
-    try {
-      const token = JSON.parse(userInfo).token;
-      if (token) {
-        // Attach the token to the Authorization header
-        req.headers.Authorization = `Bearer ${token}`;
-      }
-    } catch (error) {
-      console.error("Failed to parse userInfo or get token from localStorage", error);
+    const token = JSON.parse(userInfo).token;
+    if (token) {
+      req.headers['Authorization'] = `Bearer ${token}`;
     }
   }
-  
   return req;
 });
 
